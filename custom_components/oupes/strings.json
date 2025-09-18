@@ -1,0 +1,33 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Oupes Power Station",
+        "description": "Configure your Oupes power station connection"
+      },
+      "discovery": {
+        "title": "Select Oupes Device",
+        "description": "Found {count} Oupes device(s) on your network. Select one to configure or enter manually.",
+        "data": {
+          "device_id": "Device"
+        }
+      },
+      "manual": {
+        "title": "Manual Configuration",
+        "description": "Enter the connection details for your Oupes power station",
+        "data": {
+          "host": "Host IP Address",
+          "port": "TCP Port"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Failed to connect to the power station. Please check the host and port.",
+      "invalid_auth": "Invalid authentication credentials.",
+      "unknown": "Unexpected error occurred."
+    },
+    "abort": {
+      "already_configured": "Device is already configured"
+    }
+  }
+}
