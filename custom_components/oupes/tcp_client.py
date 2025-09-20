@@ -22,8 +22,6 @@ class OupesTCPClient:
         self._task: Optional[asyncio.Task] = None
         self._heartbeat_task: Optional[asyncio.Task] = None
         self._connected = False
-        self._reconnect_delay = 5
-        self._max_reconnect_delay = 300
 
     async def connect(self) -> bool:
         """Connect to the TCP server."""
@@ -74,43 +72,25 @@ class OupesTCPClient:
 
         _LOGGER.info("Disconnected from Oupes power station")
 
-    async def start_listening(self):
-        """Start listening for data from the TCP server."""
-        if self._task:
-            return
+    async def listen(self):
+        """Main listening loop."""
+        try:
+            if not self._connected:
+                if not await self.connect():
+                    return
 
-        self._task = asyncio.create_task(self._listen_loop())
+            # Listen for data
+            await self._read_data()
 
-    async def _listen_loop(self):
-        """Main listening loop with reconnection logic."""
-        reconnect_delay = self._reconnect_delay
-
-        while True:
-            try:
-                if not self._connected:
-                    if await self.connect():
-                        reconnect_delay = self._reconnect_delay
-                    else:
-                        _LOGGER.warning("Reconnection failed, retrying in %s seconds", reconnect_delay)
-                        await asyncio.sleep(reconnect_delay)
-                        reconnect_delay = min(reconnect_delay * 2, self._max_reconnect_delay)
-                        continue
-
-                # Listen for data
-                await self._read_data()
-
-            except asyncio.CancelledError:
-                break
-            except Exception as err:
-                _LOGGER.error("Error in listen loop: %s", err)
-                self._connected = False
-                if self._writer:
-                    self._writer.close()
-                    self._writer = None
-                    self._reader = None
-                
-                await asyncio.sleep(reconnect_delay)
-                reconnect_delay = min(reconnect_delay * 2, self._max_reconnect_delay)
+        except asyncio.CancelledError:
+            pass
+        except Exception as err:
+            _LOGGER.error("Error in listen loop: %s", err)
+            self._connected = False
+            if self._writer:
+                self._writer.close()
+                self._writer = None
+                self._reader = None
 
     async def _read_data(self):
         """Read and process data from the TCP stream."""
@@ -190,7 +170,7 @@ class OupesTCPClient:
                     # Special handling for switch_status - extract individual switch states
                     if sensor_key == "switch_status":
                         dc_switch = bool(raw_value & 0b010)  # Bit 2
-                        ac_switch = bool(raw_value & 0b100)  # Bit 3
+                        ac_switch = bool(raw_value & 0b001)  # Bit 3
                         processed_data["dc_switch_status"] = dc_switch
                         processed_data["ac_switch_status"] = ac_switch
                         _LOGGER.debug("Decoded switch status: DC=%s, AC=%s", dc_switch, ac_switch)
@@ -216,7 +196,7 @@ class OupesTCPClient:
             elif sensor_key == "switch_status":
                 # Decode 3-bit switch status and return descriptive text
                 dc_switch = bool(raw_value & 0b010)  # Bit 2
-                ac_switch = bool(raw_value & 0b100)  # Bit 3
+                ac_switch = bool(raw_value & 0b001)  # Bit 3
                 return f"DC: {'On' if dc_switch else 'Off'}, AC: {'On' if ac_switch else 'Off'}"
             elif sensor_key in BINARY_SENSOR_TYPES:
                 # Convert to boolean for binary sensors
