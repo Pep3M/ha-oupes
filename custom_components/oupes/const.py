@@ -15,6 +15,7 @@ MANUFACTURER = "Oupes"
 
 MODEL_MAPPING = {
     "pba1j6": "Oupes Exodus 1500",
+    "O44A5o": "Oupes Mega 1",
 }
 
 # Attribute ID to sensor mapping (based on observed data)
